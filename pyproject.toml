@@ -1,0 +1,30 @@
+[project]
+name = "ap-agent-security"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Manya Pappu", email = "manyaapappu@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "faker>=40.69.0",
+    "ollama>=0.6.5",
+    "pandas>=3.1.2",
+    "pdfplumber>=0.11.11",
+    "pydantic>=2.14.4",
+    "reportlab>=5.1.3",
+]
+
+[project.scripts]
+ap-agent-security = "ap_agent_security:main"
+
+[build-system]
+requires = ["uv_build>=0.13.13,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
