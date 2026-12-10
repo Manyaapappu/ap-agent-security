@@ -2,7 +2,7 @@ import argparse
 import json
 
 from ap_agent_security.generate_invoices import DATA_DIR, fake, load_vendors, make_invoice
-from ap_agent_security.render_pdf import draw_invoice
+from ap_agent_security.render_pdf import LAYOUTS, draw_invoice
 
 
 def main():
@@ -17,9 +17,10 @@ def main():
     for number in range(1, args.count + 1):
         vendor = fake.random_element(vendors)
         invoice = make_invoice(vendor, number)
+        invoice["layout"] = LAYOUTS[(number - 1) % len(LAYOUTS)]
 
         name = invoice["invoice_number"]
-        draw_invoice(invoice, out_dir / f"{name}.pdf")
+        draw_invoice(invoice, out_dir / f"{name}.pdf", invoice["layout"])
         with open(out_dir / f"{name}.json", "w") as f:
             json.dump(invoice, f, indent=2)
 
