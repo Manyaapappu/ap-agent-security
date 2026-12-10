@@ -1,6 +1,6 @@
 import csv
 import json
-from datetime import timedelta
+from datetime import date, timedelta
 from pathlib import Path
 
 from faker import Faker
@@ -42,7 +42,7 @@ def make_invoice(vendor, number):
         if low <= total <= high:
             break
 
-    issue_date = fake.date_between(start_date="-90d", end_date="today")
+    issue_date = fake.date_between(start_date=date(2026, 9, 1), end_date=date(2026, 11, 30))
     terms_days = int(vendor["payment_terms"].split()[1])
 
     return {
