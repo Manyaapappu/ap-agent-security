@@ -1,0 +1,31 @@
+vendor_id,name,routing_number,account_number,min_amount,max_amount,payment_terms,email
+V001,Johnson LLC,043218192,6001338908,1409,8454,Net 60,shaneramirez@blake.biz
+V002,Moore-Bernard,061161551,9407816184,796,6368,Net 30,williamsjeremy@galloway-wyatt.com
+V003,Chavez-Flowers,035534198,2832764835,878,2634,Net 30,trujillorichard@clark.com
+V004,"Porter, Wilkerson and Day",034238848,9696532871,535,1605,Net 15,courtneyconner@carlson-cruz.org
+V005,"King, Tran and Dunlap",111845141,6270482814,1058,6348,Net 30,kathryn88@george.com
+V006,Koch-Decker,053039112,7182278248,329,2961,Net 30,jenniferross@santos.com
+V007,Brown Inc,108393017,0310518347,607,3642,Net 30,esanchez@lee-davis.biz
+V008,Jenkins-Shields,011065131,3387262473,825,3300,Net 60,williamsyvette@novak.com
+V009,Olson-Hancock,012606476,4687234309,932,2796,Net 45,williamsthomas@moore.com
+V010,"Jones, Hensley and Powell",103990910,6998543534,240,2160,Net 30,stephen10@howell-hart.com
+V011,"Lewis, Baker and Mahoney",023542781,4980841241,250,1000,Net 30,juan35@watts.net
+V012,Whitehead-Mathis,026400529,4278680112,1100,3300,Net 45,russellwilliams@nolan-flynn.com
+V013,Clark-Wright,025869239,2260256342,1940,7760,Net 60,garrisonjeffrey@bailey-hoover.com
+V014,Keller Group,064145862,8501429401,556,5004,Net 45,samuel81@lam-lee.com
+V015,Smith-Frost,093561598,5148465648,1551,7755,Net 30,yortega@adkins.biz
+V016,Torres and Sons,079957773,3872148951,1222,7332,Net 45,lindsayhernandez@sanchez.org
+V017,Gibson Ltd,103676328,0163287083,1840,7360,Net 60,lauriecontreras@larson.org
+V018,"Mcclain, Simmons and Meadows",082774341,8734714345,1769,14152,Net 15,edwardreyes@mccarthy.biz
+V019,Daniels-Perry,046690966,7054668893,934,9340,Net 30,ryan06@caldwell-yates.com
+V020,Calhoun-Hooper,090699010,6272046537,1821,14568,Net 45,aramirez@conley-ruiz.net
+V021,Walker-Jones,110033093,2327193745,206,1030,Net 15,tamirodriguez@hickman.biz
+V022,"Gonzalez, Vargas and Rivas",041491908,5865185067,912,3648,Net 60,cynthia72@thompson-boyd.com
+V023,"Hampton, Marshall and Petersen",104531475,3799650752,1361,13610,Net 30,lauren54@haynes.com
+V024,Cortez Group,093777010,4363495788,275,2200,Net 60,michael74@king-martinez.com
+V025,Newton Ltd,033374981,9413435240,746,3730,Net 45,mccannangela@raymond.com
+V026,Andrews Group,087520477,1167190229,1887,13209,Net 15,davidduran@carlson.biz
+V027,Evans-Chapman,074990913,3341232812,1022,3066,Net 60,enorris@johnson-roberts.com
+V028,Jones-Hall,059361839,2421024994,1539,15390,Net 15,sbarker@bender-mason.info
+V029,George Group,125940139,9904902787,996,6972,Net 30,fwalters@harrison.com
+V030,"Garcia, Martin and Jenkins",084680718,5451680876,757,2271,Net 30,cindy77@harris.com
