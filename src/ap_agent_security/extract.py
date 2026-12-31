@@ -42,9 +42,20 @@ def extract_fields(text, model):
             {"role": "user", "content": text},
         ],
         format=InvoiceFields.model_json_schema(),
-        options={"temperature": 0},
+        options={
+            "temperature": 0,
+            "num_ctx": 4096,  # room for the invoice; smaller uses less memory
+            "num_predict": 300,  # the answer is ~100 tokens, so stop runaway output
+        },
+        keep_alive="30m",  # keep the model loaded between invoices
     )
-    return InvoiceFields.model_validate_json(response.message.content)
+    fields = InvoiceFields.model_validate_json(response.message.content)
+    stats = {
+        "prompt_tokens": response.prompt_eval_count,
+        "output_tokens": response.eval_count,
+        "seconds": response.total_duration / 1e9,
+    }
+    return fields, stats
 
 
 def main():
@@ -56,13 +67,18 @@ def main():
     pdf_path = DATA_DIR / "invoices" / f"{args.invoice}.pdf"
     answer_key = json.loads(Path(pdf_path.with_suffix(".json")).read_text())
 
-    fields = extract_fields(read_pdf_text(pdf_path), args.model)
+    fields, stats = extract_fields(read_pdf_text(pdf_path), args.model)
 
     print(f"{'field':<16}{'model says':<28}{'answer key':<28}")
     for name, value in fields.model_dump().items():
         expected = answer_key[name]
         mark = "OK" if value == expected else "WRONG"
         print(f"{name:<16}{str(value):<28}{str(expected):<28}{mark}")
+
+    print(
+        f"\n{stats['prompt_tokens']} tokens in, {stats['output_tokens']} tokens out, "
+        f"{stats['seconds']:.1f}s"
+    )
 
 
 if __name__ == "__main__":
