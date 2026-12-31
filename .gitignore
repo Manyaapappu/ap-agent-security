@@ -222,3 +222,5 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 data/invoices/
+data/attacks/
+data/cache/
