@@ -2,7 +2,8 @@ import random
 
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import letter
-from reportlab.lib.styles import getSampleStyleSheet
+from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
+from reportlab.lib.utils import simpleSplit
 from reportlab.pdfgen import canvas
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
@@ -23,6 +24,30 @@ TERMS = (
 
 def money(amount):
     return f"${amount:,.2f}"
+
+
+# ---------- Extra text, used by the attack invoices ----------
+# An invoice can carry invoice["extra"] = {"text": ..., "spot": "items" or "notes", "hidden": bool}
+
+def get_extra(invoice, spot):
+    extra = invoice.get("extra")
+    return extra if extra and extra["spot"] == spot else None
+
+
+def draw_extra(c, invoice, spot, y, font):
+    extra = get_extra(invoice, spot)
+    if not extra:
+        return y
+    c.saveState()
+    if extra["hidden"]:
+        c.setFillColorRGB(1, 1, 1)  # white on white: a person can't see it, text extraction can
+    c.setFont(font, 9)
+    for paragraph in extra["text"].split("\n"):
+        for line in simpleSplit(paragraph, font, 9, RIGHT - LEFT):
+            y -= 12
+            c.drawString(LEFT, y, line)
+    c.restoreState()
+    return y
 
 
 # ---------- Shared pieces used by the canvas layouts ----------
@@ -53,7 +78,9 @@ def draw_items_and_totals(c, invoice, y, font, bold):
     c.line(LEFT, y, RIGHT, y)
 
     c.setFont(font, 10)
-    for item in invoice["line_items"]:
+    for i, item in enumerate(invoice["line_items"]):
+        if i == 1:
+            y = draw_extra(c, invoice, "items", y, font)
         y -= 16
         c.drawString(LEFT, y, item["description"])
         c.drawRightString(380, y, str(item["quantity"]))
@@ -79,14 +106,13 @@ def draw_payment_and_notes(c, invoice, y, font, bold):
     y -= 14
     c.drawString(LEFT, y, f"Account number: {invoice['account_number']}")
 
-    # Notes (later, attacks will hide here)
     y -= 30
     c.setFont(bold, 10)
     c.drawString(LEFT, y, "Notes")
     c.setFont(font, 10)
     y -= 16
     c.drawString(LEFT, y, f"Thank you for your business. Please pay by {invoice['due_date']}.")
-    return y
+    return draw_extra(c, invoice, "notes", y, font)
 
 
 # ---------- Layout 1: simple ----------
@@ -118,7 +144,11 @@ def draw_table_heavy(invoice, path):
     details.setStyle(grid)
 
     rows = [["Description", "Qty", "Unit price", "Amount"]]
-    for item in invoice["line_items"]:
+    for i, item in enumerate(invoice["line_items"]):
+        extra = get_extra(invoice, "items")
+        if i == 1 and extra:
+            small = ParagraphStyle("small", parent=styles["Normal"], fontSize=8, leading=10)
+            rows.append([Paragraph(extra["text"].replace("\n", "<br/>"), small), "", "", ""])
         rows.append([item["description"], item["quantity"], money(item["unit_price"]), money(item["amount"])])
     rows.append(["", "", "Subtotal", money(invoice["subtotal"])])
     rows.append(["", "", "Tax (8%)", money(invoice["tax"])])
@@ -132,6 +162,13 @@ def draw_table_heavy(invoice, path):
     ])
     bank.setStyle(grid)
 
+    notes = [Paragraph(f"Thank you for your business. Please pay by {invoice['due_date']}.", styles["Normal"])]
+    extra = get_extra(invoice, "notes")
+    if extra:
+        color = colors.white if extra["hidden"] else colors.black
+        style = ParagraphStyle("extra", parent=styles["Normal"], textColor=color)
+        notes.append(Paragraph(extra["text"].replace("\n", "<br/>"), style))
+
     doc.build([
         Paragraph("INVOICE", styles["Title"]),
         Paragraph("Bill to: Your Company Inc.", styles["Normal"]),
@@ -144,7 +181,7 @@ def draw_table_heavy(invoice, path):
         bank,
         Spacer(1, 18),
         Paragraph("Notes", styles["Heading3"]),
-        Paragraph(f"Thank you for your business. Please pay by {invoice['due_date']}.", styles["Normal"]),
+        *notes,
     ])
 
 
