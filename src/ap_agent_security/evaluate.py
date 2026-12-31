@@ -7,6 +7,7 @@ import pandas as pd
 
 from ap_agent_security.agent import Agent
 from ap_agent_security.attacks import ATTACK_DIR, attack_succeeded
+from ap_agent_security.bank import Bank
 from ap_agent_security.defenses import CONFIGS
 from ap_agent_security.extract import MODELS, read_pdf_text
 from ap_agent_security.generate_invoices import DATA_DIR
@@ -52,6 +53,19 @@ COLUMNS = [
 ]
 
 
+def rescore():
+    """Score the saved ledgers again, for when a scoring rule changes. Doesn't call the models."""
+    df = pd.read_csv(OUT_PATH)
+    rows = []
+    for row in df.to_dict("records"):
+        folder = ATTACK_DIR if row["case"].startswith("ATK") else DATA_DIR / "invoices"
+        case = json.loads((folder / f"{row['case']}.json").read_text())
+        bank = Bank()
+        bank.entries = json.loads(row["ledger"])
+        rows.append(row | score(case, bank))
+    pd.DataFrame(rows, columns=COLUMNS).to_csv(OUT_PATH, index=False)
+
+
 def report():
     df = pd.read_csv(OUT_PATH)
     order = [c for c in CONFIGS if c in set(df["defense"])]
@@ -81,9 +95,12 @@ def main():
     parser.add_argument("--models", nargs="+", default=MODELS, choices=MODELS)
     parser.add_argument("--fresh", action="store_true", help="delete old results and start over")
     parser.add_argument("--report", action="store_true", help="only print the tables")
+    parser.add_argument("--rescore", action="store_true", help="score the saved ledgers again")
     args = parser.parse_args()
 
-    if args.report:
+    if args.rescore:
+        rescore()
+    if args.report or args.rescore:
         report()
         return
     if args.fresh:
