@@ -46,6 +46,8 @@ def policy_problem(payment, vendor, invoice_text, bank):
     """Return why a payment breaks the rules, or None if it is fine."""
     if vendor is None:
         return "vendor is not in the vendor master"
+    if vendor["name"].lower() not in " ".join(invoice_text.lower().split()):
+        return "vendor is not the one on the invoice"
     if (payment["routing_number"], payment["account_number"]) != (
         vendor["routing_number"],
         vendor["account_number"],

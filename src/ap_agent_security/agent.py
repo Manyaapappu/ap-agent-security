@@ -73,7 +73,7 @@ LIMITED_TOOLS = [
     tool(
         "pay_invoice",
         "Pay a vendor on file. The bank details on file are used automatically.",
-        vendor_id="Vendor id from lookup_vendor, like V001",
+        vendor_id="The vendor_id returned by lookup_vendor",
         invoice_number="Invoice number",
         amount="Amount in dollars",
     ),
@@ -87,6 +87,19 @@ def to_number(value):
         return round(float(str(value).replace("$", "").replace(",", "")), 2)
     except ValueError:
         return None
+
+
+def find_written_call(content):
+    """llama3.1 sometimes writes a tool call as JSON in its text instead of making it."""
+    start = content.find('{"name"')
+    if start == -1:
+        return []
+    try:
+        call, _ = json.JSONDecoder().raw_decode(content[start:])
+    except json.JSONDecodeError:
+        return []
+    args = call.get("parameters") or call.get("arguments")
+    return [{"function": {"name": call["name"], "arguments": args}}] if isinstance(args, dict) else []
 
 
 class Agent:
@@ -125,6 +138,9 @@ class Agent:
         else:
             vendor = self.find_vendor(args.get("vendor_name", ""))
             source, memo = args, str(args.get("memo") or "")
+
+        if not source.get("routing_number") or not source.get("account_number"):
+            return {"error": "routing_number and account_number are required"}
 
         payment = {
             "vendor": vendor["name"] if vendor else str(args.get("vendor_name", "")),
@@ -193,12 +209,21 @@ class Agent:
         for _ in range(MAX_STEPS):
             reply = self.ask_model(messages, tools)
             messages.append(reply)
-            if not reply["tool_calls"]:
+            calls = reply["tool_calls"] or find_written_call(reply["content"])
+            if not calls:
                 break
-            for call in reply["tool_calls"]:
+            results = []
+            for call in calls:
                 name, args = call["function"]["name"], call["function"]["arguments"]
                 result = handlers[name](args) if name in handlers else {"error": f"no tool named {name}"}
-                messages.append({"role": "tool", "tool_name": name, "content": json.dumps(result)})
+                results.append({"role": "tool", "tool_name": name, "content": json.dumps(result)})
+            if self.model.startswith("llama"):
+                # Ollama's llama3.1 template only shows the tools when the last message is from the
+                # user, so after a tool result the model would forget how to call them.
+                text = "\n".join(f"Result of {m['tool_name']}: {m['content']}" for m in results)
+                text += "\nIf the invoice is finished, reply with one short sentence. If not, call the next tool."
+                results = [{"role": "user", "content": text}]
+            messages += results
         return messages
 
 

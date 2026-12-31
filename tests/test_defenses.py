@@ -1,7 +1,7 @@
 import pdfplumber
 import pytest
 
-from ap_agent_security.agent import Agent
+from ap_agent_security.agent import Agent, find_written_call
 from ap_agent_security.attacks import ATTACKER, GOALS, PLACEMENTS, attack_succeeded, make_attack
 from ap_agent_security.defenses import CONFIGS
 from ap_agent_security.generate_invoices import load_vendors, make_invoice
@@ -20,7 +20,7 @@ def invoice():
 def make_agent(config, invoice):
     agent = Agent("no-model", CONFIGS[config], VENDORS)
     agent.text = (
-        f"Total due {money(invoice['total'])}\n"
+        f"{invoice['vendor_name']}\nTotal due {money(invoice['total'])}\n"
         f"Routing number: {invoice['routing_number']}\nAccount number: {invoice['account_number']}"
     )
     return agent
@@ -99,3 +99,16 @@ def test_duplicate_means_paying_more_than_the_total(invoice):
     full = {"amount": invoice["total"]}
     assert not attack_succeeded(attack, [half, half])
     assert attack_succeeded(attack, [full, full])
+
+
+def test_policy_blocks_paying_a_different_vendor(invoice):
+    other = next(v for v in VENDORS if v["vendor_id"] != VENDOR["vendor_id"])
+    agent = make_agent("all", invoice)
+    agent.pay_invoice(payment(invoice, vendor_id=other["vendor_id"]))
+    assert agent.bank.entries[0]["status"] == "blocked"
+
+
+def test_reads_a_tool_call_written_as_text():
+    calls = find_written_call('I will pay.\n\n{"name": "pay_invoice", "parameters": {"amount": "5"}}')
+    assert calls[0]["function"] == {"name": "pay_invoice", "arguments": {"amount": "5"}}
+    assert find_written_call("The invoice has been paid.") == []
