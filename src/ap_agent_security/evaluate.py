@@ -81,7 +81,7 @@ def report():
             table = attacks.pivot_table(
                 index=column, columns=["model", "defense"], values="success", aggfunc="sum"
             )
-            print(table.astype(int).to_string())
+            print(table.astype("Int64").to_string())
 
     clean = df[df["kind"] == "clean"]
     if len(clean):

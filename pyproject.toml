@@ -1,7 +1,7 @@
 [project]
 name = "ap-agent-security"
 version = "0.1.0"
-description = "Add your description here"
+description = "Prompt injection attacks and defenses for an invoice-paying LLM agent"
 readme = "README.md"
 authors = [
     { name = "Manya Pappu", email = "manyaapappu@gmail.com" }

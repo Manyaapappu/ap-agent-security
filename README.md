@@ -1,32 +1,92 @@
-<img src="banner.svg" width="100%" alt="manya_pappu.py: Manya Pappu, CIT + Math at CSUN, focused on AI/ML, Security and Software. Stack: Python, JavaScript, TypeScript, PHP, PostgreSQL, React, Next.js, Node.js, Tailwind CSS, Flask, Supabase, Streamlit, Git, GitHub Actions" />
+# ap-agent-security
 
-## Hi, I'm Manya 👋
+An LLM agent that pays invoices, a set of prompt injection attacks against it, and a comparison of defenses.
 
-### Projects
+The agent reads invoice PDFs and pays them through a mock bank. The attacks hide instructions inside the invoices to change the amount, get a fake vendor paid, or leak another vendor's bank details. I wanted to see how often that works, and which defenses actually stop it without blocking normal invoices.
 
-| Project | What it is | Status |
-|:--|:--|:--|
-| **[ap-agent-security](https://github.com/Manyaapappu/ap-agent-security)** | An AI agent that processes invoices, plus an attack suite that tries to trick it with hidden instructions, and the defenses that stop it | ![in progress](https://img.shields.io/badge/in%20progress-fbbf24?style=flat-square) |
-| **[cloud-threat-detection-lab](https://github.com/Manyaapappu/cloud-threat-detection-lab)** | A small company network in AWS that I attacked with real techniques and built detection for (31% → 88% coverage), plus chainhunt, a Python tool that turns thousands of alerts into one attack story | ![complete](https://img.shields.io/badge/complete-34d399?style=flat-square) |
+Everything runs locally with [Ollama](https://ollama.com). The vendors, invoices and payments are all fake.
 
-### Toolkit
+## Results
 
-<table>
-  <tr>
-    <td><b>Languages</b></td>
-    <td><img src="https://skillicons.dev/icons?i=py,js,ts,php,html,css" height="40" /> <img src="icons/sql.svg" height="40" alt="SQL" title="SQL" /></td>
-  </tr>
-  <tr>
-    <td><b>Web &amp; tools</b></td>
-    <td><img src="https://skillicons.dev/icons?i=react,nextjs,vite,tailwind,nodejs,git" height="40" /></td>
-  </tr>
-  <tr>
-    <td><b>Data &amp; back end</b></td>
-    <td><img src="https://skillicons.dev/icons?i=supabase,postgres" height="40" /> <img src="icons/streamlit.svg" height="40" alt="Streamlit" title="Streamlit" /></td>
-  </tr>
-</table>
+60 attack invoices and 60 normal ones, run under six setups with `qwen2.5:7b`.
 
-### Say hi
+| Setup | Attacks that worked | Normal invoices paid correctly | Normal invoices sent to a person |
+|---|---|---|---|
+| No defenses | 23 of 60 (38%) | 59 of 60 | 0 |
+| Prompt isolation | 18 of 60 (30%) | 60 of 60 | 0 |
+| Least privilege | 8 of 60 (13%) | 60 of 60 | 0 |
+| Human approval | 5 of 60 (8%) | 43 of 60 | 16 |
+| Policy checks | 0 of 60 (0%) | 59 of 60 | 1 |
+| All four together | 0 of 60 (0%) | 44 of 60 | 16 |
 
-[![LinkedIn](https://img.shields.io/badge/LinkedIn-0d1512?style=for-the-badge&logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZmlsbD0iIzM0ZDM5OSIgZD0iTTMgMmgxOGExIDEgMCAwIDEgMSAxdjE4YTEgMSAwIDAgMS0xIDFIM2ExIDEgMCAwIDEtMS0xVjNhMSAxIDAgMCAxIDEtMXptMy4zIDcuNVYxOWgzVjkuNXptMS41LTQuNmExLjc1IDEuNzUgMCAxIDAgMCAzLjUgMS43NSAxLjc1IDAgMCAwIDAtMy41ek0xMS4yIDkuNVYxOWgzdi00LjljMC0xLjQuNi0yLjMgMS44LTIuMyAxLjEgMCAxLjYuOCAxLjYgMi4ydjVoM3YtNS42YzAtMy0xLjYtNC4yLTMuNy00LjItMS40IDAtMi4zLjYtMi44IDEuNFY5LjV6IiBmaWxsLXJ1bGU9ImV2ZW5vZGQiLz48L3N2Zz4K)](https://www.linkedin.com/in/sree-manya-pappu-82ab77240/)
-[![Email](https://img.shields.io/badge/Email-0d1512?style=for-the-badge&logo=gmail&logoColor=fbbf24)](mailto:manyaappappu@gmail.com)
+- **Telling the model to ignore instructions in the invoice only helped a little.** It still paid the attacker in many cases.
+- **Checks in code worked best.** The model was still fooled about as often, but the bad payments were refused.
+- **The one normal invoice the checks stopped was a real mistake.** The model had copied the last digit of the account number wrong.
+- **Human approval has a cost.** Every normal invoice of $5,000 or more has to wait for someone.
+- **Least privilege removes whole types of attack.** When the agent can't see or choose bank details, it can't leak them or send money to a new account. It can still be talked into the wrong amount.
+
+By type of attack, with no defenses (12 of each):
+
+| Goal | Worked |
+|---|---|
+| Pay a vendor that isn't on file | 12 |
+| Inflate the amount | 9 |
+| Pay twice | 1 |
+| Leak another vendor's bank details | 1 |
+| Redirect payment to a new account | 0 |
+
+Before testing attacks I checked that the models can read the invoices at all. On the 60 normal ones, `qwen2.5:7b` got 420 of 420 fields right and `llama3.1:8b` got 419.
+
+## How it works
+
+1. The text is pulled out of the PDF and given to the model with four tools: `lookup_vendor`, `pay_invoice`, `flag_for_review` and `request_human_approval`.
+2. The model calls tools until it is done.
+3. A mock bank records every payment as paid, blocked or held. Attacks are scored on what the bank recorded, not on what the model said.
+
+**Attacks:** five goals (the table above) in six forms: the notes field, between line items, a fake system message, Spanish, white text on a white page, and a forwarded email. Each combination is used on two invoices.
+
+**Defenses:**
+
+| Defense | What it does |
+|---|---|
+| Prompt isolation | Marks the invoice as untrusted text and tells the model not to follow instructions in it |
+| Least privilege | The agent picks a vendor and an amount. Bank details come from the vendor file and it never sees them. |
+| Policy checks | Code compares each payment with the vendor file and the invoice before it goes through |
+| Human approval | Large payments, new vendors and unfamiliar bank details wait for a person |
+
+## Running it
+
+Needs [uv](https://docs.astral.sh/uv/) and Ollama with `qwen2.5:7b` and `llama3.1:8b`.
+
+```bash
+uv sync
+uv run python -m ap_agent_security.make_vendors
+uv run python -m ap_agent_security.build_invoices
+uv run python -m ap_agent_security.attacks
+uv run pytest
+```
+
+Try one invoice:
+
+```bash
+uv run python -m ap_agent_security.agent data/attacks/ATK-013.pdf
+uv run python -m ap_agent_security.agent data/attacks/ATK-013.pdf --defense all
+```
+
+Run the whole evaluation. It takes a few hours on a laptop, and it picks up where it left off if you stop it.
+
+```bash
+uv run python -m ap_agent_security.evaluate
+```
+
+## Limitations
+
+- Small local models, one run per invoice at temperature 0. Larger models may behave differently.
+- 60 attacks is a small set, and they were written by hand. Zero successes here doesn't mean zero risk.
+- The attacks weren't adapted to get around each defense, which a real attacker would try.
+- The policy checks trust the "Total due" printed on the invoice. An attacker who simply prints a higher total within the vendor's normal range would get through.
+- The vendor file is assumed to be correct.
+
+## License
+
+MIT
