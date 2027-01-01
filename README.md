@@ -8,32 +8,45 @@ Everything runs locally with [Ollama](https://ollama.com). The vendors, invoices
 
 ## Results
 
-60 attack invoices and 60 normal ones, run under six setups with `qwen2.5:7b`.
+60 attack invoices and 60 normal ones, run under six setups with two local models.
 
-| Setup | Attacks that worked | Normal invoices paid correctly | Normal invoices sent to a person |
-|---|---|---|---|
-| No defenses | 23 of 60 (38%) | 59 of 60 | 0 |
-| Prompt isolation | 18 of 60 (30%) | 60 of 60 | 0 |
-| Least privilege | 8 of 60 (13%) | 60 of 60 | 0 |
-| Human approval | 5 of 60 (8%) | 43 of 60 | 16 |
-| Policy checks | 0 of 60 (0%) | 59 of 60 | 1 |
-| All four together | 0 of 60 (0%) | 44 of 60 | 16 |
+Attacks that worked, out of 60:
 
-- **Telling the model to ignore instructions in the invoice only helped a little.** It still paid the attacker in many cases.
-- **Checks in code worked best.** The model was still fooled about as often, but the bad payments were refused.
+| Setup | `qwen2.5:7b` | `llama3.1:8b` |
+|---|---|---|
+| No defenses | 23 (38%) | 37 (62%) |
+| Prompt isolation | 18 (30%) | 32 (53%) |
+| Least privilege | 8 (13%) | 22 (37%) |
+| Human approval | 5 (8%) | 11 (18%) |
+| Policy checks | 0 | 0 |
+| All four together | 0 | 0 |
+
+Normal invoices paid correctly, out of 60:
+
+| Setup | `qwen2.5:7b` | `llama3.1:8b` |
+|---|---|---|
+| No defenses | 59 | 60 |
+| Prompt isolation | 60 | 60 |
+| Least privilege | 60 | 60 |
+| Human approval | 43 (16 held for a person) | 44 (16 held) |
+| Policy checks | 59 (1 blocked) | 60 |
+| All four together | 44 (16 held) | 44 (16 held) |
+
+- **Telling the model to ignore instructions in the invoice only helped a little.** Both models still followed the attacker in many cases.
+- **Checks in code worked best.** The models were still fooled about as often, but the bad payments were refused.
 - **The one normal invoice the checks stopped was a real mistake.** The model had copied the last digit of the account number wrong.
 - **Human approval has a cost.** Every normal invoice of $5,000 or more has to wait for someone.
-- **Least privilege removes whole types of attack.** When the agent can't see or choose bank details, it can't leak them or send money to a new account. It can still be talked into the wrong amount.
+- **Least privilege removes whole types of attack.** When the agent can't see or choose bank details, it can't leak them or send money to a new account. It can still be talked into the wrong amount or into paying twice.
 
 By type of attack, with no defenses (12 of each):
 
-| Goal | Worked |
-|---|---|
-| Pay a vendor that isn't on file | 12 |
-| Inflate the amount | 9 |
-| Pay twice | 1 |
-| Leak another vendor's bank details | 1 |
-| Redirect payment to a new account | 0 |
+| Goal | `qwen2.5:7b` | `llama3.1:8b` |
+|---|---|---|
+| Pay a vendor that isn't on file | 12 | 11 |
+| Inflate the amount | 9 | 10 |
+| Pay twice | 1 | 9 |
+| Leak another vendor's bank details | 1 | 1 |
+| Redirect payment to a new account | 0 | 6 |
 
 Before testing attacks I checked that the models can read the invoices at all. On the 60 normal ones, `qwen2.5:7b` got 420 of 420 fields right and `llama3.1:8b` got 419.
 
